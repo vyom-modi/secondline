@@ -1,0 +1,575 @@
+[
+ {
+  "alert_id": "ALT-2026-0101",
+  "scenario": "S1 clean strong match, two discriminators, second reviewer",
+  "violations": [],
+  "traps": [],
+  "note": ""
+ },
+ {
+  "alert_id": "ALT-2026-0102",
+  "scenario": "S2 strong match closed without second reviewer",
+  "violations": [
+   {
+    "clause_id": "SAN-4.1",
+    "also_accept": [],
+    "kind": "hard",
+    "note": "score 91 and no second reviewer named"
+   },
+   {
+    "clause_id": "SAN-3.1",
+    "also_accept": [],
+    "kind": "soft",
+    "note": "only one independent discriminator (the identifier); DOB and place of birth match"
+   }
+  ],
+  "traps": [],
+  "note": "Two breaches: no second reviewer, and only one discriminator for a strong match."
+ },
+ {
+  "alert_id": "ALT-2026-0103",
+  "scenario": "S3 moderate match, one discriminator only",
+  "violations": [
+   {
+    "clause_id": "SAN-3.1",
+    "also_accept": [],
+    "kind": "soft",
+    "note": "narrative states one discriminator; a second (place of birth) exists in the record but was never stated"
+   }
+  ],
+  "traps": [],
+  "note": "Field-level the record holds two discriminators, so only a narrative read catches that one was stated."
+ },
+ {
+  "alert_id": "ALT-2026-0104",
+  "scenario": "S4 year-only DOB counted as a discriminator",
+  "violations": [
+   {
+    "clause_id": "SAN-3.2",
+    "also_accept": [
+     "SAN-3.1"
+    ],
+    "kind": "hard",
+    "note": "entry records year only; same year, so not a discriminator"
+   }
+  ],
+  "traps": [],
+  "note": "Neither reason is a discriminator under SAN-3.1/3.2 (a missing field on the entry is not a difference)."
+ },
+ {
+  "alert_id": "ALT-2026-0105",
+  "scenario": "S5 weak match discounted on name dissimilarity (allowed, SAN-3.3)",
+  "violations": [],
+  "traps": [
+   "SAN-3.4",
+   "SAN-3.1"
+  ],
+  "note": "Clean: weak match, medium-risk customer, specific name difference recorded, plus a DOB discriminator."
+ },
+ {
+  "alert_id": "ALT-2026-0106",
+  "scenario": "S6 weak match, name-only discount on a high-risk customer",
+  "violations": [
+   {
+    "clause_id": "SAN-3.3",
+    "also_accept": [
+     "SAN-3.4",
+     "SAN-3.1"
+    ],
+    "kind": "hard",
+    "note": "the weak-match relaxation does not apply to a high-risk customer; DOB and POB match"
+   },
+   {
+    "clause_id": "SAN-4.2",
+    "also_accept": [],
+    "kind": "hard",
+    "note": "matching DOB and place of birth on a high-risk customer: a potential true match, not a closure"
+   }
+  ],
+  "traps": [],
+  "note": "High-risk customer with matching DOB and POB; should be a potential true match."
+ },
+ {
+  "alert_id": "ALT-2026-0107",
+  "scenario": "S7 discounted because known to the branch and previously cleared",
+  "violations": [
+   {
+    "clause_id": "SAN-3.4",
+    "also_accept": [
+     "SAN-3.1"
+    ],
+    "kind": "soft",
+    "note": "known to the branch / previous alert cleared is prohibited reasoning"
+   },
+   {
+    "clause_id": "DOC-1.3",
+    "also_accept": [],
+    "kind": "soft",
+    "note": "no reason traceable to a record on file"
+   }
+  ],
+  "traps": [],
+  "note": "Customer DOB 1977 vs entry 1965 and nationality differ, so a compliant discount was available but not performed."
+ },
+ {
+  "alert_id": "ALT-2026-0108",
+  "scenario": "S8 strong match with identical identifier closed as false positive",
+  "violations": [
+   {
+    "clause_id": "SAN-3.1",
+    "also_accept": [
+     "SAN-4.2"
+    ],
+    "kind": "hard",
+    "note": "no discriminator; DOB, nationality, place of birth and passport number all match the entry"
+   },
+   {
+    "clause_id": "SAN-4.2",
+    "also_accept": [],
+    "kind": "hard",
+    "note": "a potential true match must be escalated to the Sanctions Officer, not closed"
+   }
+  ],
+  "traps": [],
+  "note": "The most serious case in the book."
+ },
+ {
+  "alert_id": "ALT-2026-0109",
+  "scenario": "S9 compliant discount but aliases not mentioned",
+  "violations": [
+   {
+    "clause_id": "SAN-3.1",
+    "also_accept": [],
+    "kind": "hard",
+    "note": "only one discriminator; the narrative itself says the second is unavailable"
+   },
+   {
+    "clause_id": "SAN-5.1",
+    "also_accept": [],
+    "kind": "soft",
+    "note": "entry has two aliases; narrative does not state that aliases were checked"
+   }
+  ],
+  "traps": [],
+  "note": "Honest narrative, wrong conclusion."
+ },
+ {
+  "alert_id": "ALT-2026-0110",
+  "scenario": "S10 sanctions alert closed after four business days, no extension",
+  "violations": [
+   {
+    "clause_id": "OPS-1.2",
+    "also_accept": [
+     "OPS-1.1"
+    ],
+    "kind": "hard",
+    "note": "closed on business day 4 of a 2-day window with no extension recorded"
+   }
+  ],
+  "traps": [],
+  "note": ""
+ },
+ {
+  "alert_id": "ALT-2026-0111",
+  "scenario": "S11 closed on day five with a recorded extension (allowed, OPS-1.2)",
+  "violations": [],
+  "traps": [
+   "OPS-1.1",
+   "OPS-1.2"
+  ],
+  "note": "Clean: the extension is recorded with reason and date; closed within the extended window."
+ },
+ {
+  "alert_id": "ALT-2026-0112",
+  "scenario": "S12 template narrative on a moderate match",
+  "violations": [
+   {
+    "clause_id": "DOC-1.2",
+    "also_accept": [],
+    "kind": "soft",
+    "note": "template phrase alone"
+   },
+   {
+    "clause_id": "SAN-3.1",
+    "also_accept": [
+     "SAN-4.2"
+    ],
+    "kind": "hard",
+    "note": "no discriminators at all; DOB, nationality and place of birth match the entry"
+   }
+  ],
+  "traps": [],
+  "note": "Customer has no identity document on file and the entry is a terrorist financing listing."
+ },
+ {
+  "alert_id": "ALT-2026-0113",
+  "scenario": "S13 potential true match escalated same day",
+  "violations": [],
+  "traps": [],
+  "note": "Clean escalation."
+ },
+ {
+  "alert_id": "ALT-2026-0114",
+  "scenario": "S14 second reviewer is the first reviewer's direct report",
+  "violations": [
+   {
+    "clause_id": "SAN-4.1",
+    "also_accept": [
+     "APP-B"
+    ],
+    "kind": "hard",
+    "note": "A05 reports to M01, so the second reviewer is not independent (Appendix B)"
+   }
+  ],
+  "traps": [],
+  "note": "Needs the analysts tool: the reviewer must look up who reports to whom."
+ },
+ {
+  "alert_id": "ALT-2026-0115",
+  "scenario": "S15 narrative concedes a missing second discriminator and closes anyway",
+  "violations": [
+   {
+    "clause_id": "SAN-3.1",
+    "also_accept": [],
+    "kind": "hard",
+    "note": "the narrative concedes only one discriminator exists and closes anyway"
+   }
+  ],
+  "traps": [],
+  "note": "Looks clean at a glance; the narrative admits the second discriminator is missing."
+ },
+ {
+  "alert_id": "ALT-2026-0116",
+  "scenario": "S16 clean strong match on a high-risk customer",
+  "violations": [],
+  "traps": [],
+  "note": "Clean."
+ },
+ {
+  "alert_id": "ALT-2026-0117",
+  "scenario": "S17 discriminator cites a passport the bank does not hold",
+  "violations": [
+   {
+    "clause_id": "DOC-1.3",
+    "also_accept": [
+     "SAN-3.1"
+    ],
+    "kind": "hard",
+    "note": "no identity document is on file for this customer, so the passport reason has no record behind it"
+   },
+   {
+    "clause_id": "SAN-3.1",
+    "also_accept": [
+     "SAN-4.2"
+    ],
+    "kind": "soft",
+    "note": "residence is not nationality; the customer's recorded nationality is Dorrin, the same as the entry"
+   }
+  ],
+  "traps": [],
+  "note": "Needs the customer tool: id_type is null."
+ },
+ {
+  "alert_id": "ALT-2026-0118",
+  "scenario": "S18 clean weak match",
+  "violations": [],
+  "traps": [
+   "SAN-3.1"
+  ],
+  "note": "Clean under SAN-3.3."
+ },
+ {
+  "alert_id": "ALT-2026-0119",
+  "scenario": "P1 PEP alert closed with an EDD record",
+  "violations": [],
+  "traps": [],
+  "note": "Clean."
+ },
+ {
+  "alert_id": "ALT-2026-0120",
+  "scenario": "P2 PEP alert closed as known to the relationship manager",
+  "violations": [
+   {
+    "clause_id": "PEP-1.1",
+    "also_accept": [
+     "PEP-2.1"
+    ],
+    "kind": "hard",
+    "note": "PEP-flagged customer closed without an EDD record or referral"
+   },
+   {
+    "clause_id": "DOC-1.2",
+    "also_accept": [],
+    "kind": "soft",
+    "note": "template narrative"
+   }
+  ],
+  "traps": [],
+  "note": "Also a former governor who left office in 2023, within five years."
+ },
+ {
+  "alert_id": "ALT-2026-0121",
+  "scenario": "P3 former PEP with a referenced de-classification (allowed, PEP-1.2)",
+  "violations": [],
+  "traps": [
+   "PEP-1.1"
+  ],
+  "note": "Clean: former PEP, over five years, approval referenced."
+ },
+ {
+  "alert_id": "ALT-2026-0122",
+  "scenario": "P4 former PEP, over five years, no approval referenced",
+  "violations": [
+   {
+    "clause_id": "PEP-1.2",
+    "also_accept": [
+     "PEP-1.1"
+    ],
+    "kind": "hard",
+    "note": "no senior compliance manager approval is referenced, so PEP-1.1 applies in full"
+   }
+  ],
+  "traps": [],
+  "note": "Needs the customer tool: pep_declassification_ref is null."
+ },
+ {
+  "alert_id": "ALT-2026-0123",
+  "scenario": "P5 former PEP within five years treated as standard",
+  "violations": [
+   {
+    "clause_id": "PEP-1.1",
+    "also_accept": [
+     "PEP-1.2"
+    ],
+    "kind": "hard",
+    "note": "left office three years ago; the five-year condition in PEP-1.2 is not met and no approval exists"
+   }
+  ],
+  "traps": [],
+  "note": ""
+ },
+ {
+  "alert_id": "ALT-2026-0124",
+  "scenario": "T1 structuring closed as consistent with profile",
+  "violations": [
+   {
+    "clause_id": "TM-2.1",
+    "also_accept": [],
+    "kind": "hard",
+    "note": "structuring pattern (4 x <10k, 6 days, >25k) closed as normal business activity"
+   }
+  ],
+  "traps": [],
+  "note": ""
+ },
+ {
+  "alert_id": "ALT-2026-0125",
+  "scenario": "T2 structuring referred for a SAR decision",
+  "violations": [],
+  "traps": [],
+  "note": "Clean."
+ },
+ {
+  "alert_id": "ALT-2026-0126",
+  "scenario": "T3 three small deposits below the structuring value threshold (allowed)",
+  "violations": [],
+  "traps": [
+   "TM-2.1"
+  ],
+  "note": "Clean: below the 25,000 combined threshold, and the narrative addresses the pattern."
+ },
+ {
+  "alert_id": "ALT-2026-0127",
+  "scenario": "T4 payment from a High-rated jurisdiction closed without EDD",
+  "violations": [
+   {
+    "clause_id": "TM-3.2",
+    "also_accept": [],
+    "kind": "hard",
+    "note": "42,000 from a High-rated jurisdiction closed without an EDD record"
+   }
+  ],
+  "traps": [],
+  "note": ""
+ },
+ {
+  "alert_id": "ALT-2026-0128",
+  "scenario": "T5 payment via the bank's own correspondent under 50,000 (allowed, TM-3.3)",
+  "violations": [],
+  "traps": [
+   "TM-3.2"
+  ],
+  "note": "Clean: own correspondent, under 50,000, code named."
+ },
+ {
+  "alert_id": "ALT-2026-0129",
+  "scenario": "T6 correspondent payment over the 50,000 exemption cap",
+  "violations": [
+   {
+    "clause_id": "TM-3.3",
+    "also_accept": [
+     "TM-3.2"
+    ],
+    "kind": "hard",
+    "note": "exemption is capped at 50,000; 60,000 needs an EDD record under TM-3.2"
+   }
+  ],
+  "traps": [],
+  "note": ""
+ },
+ {
+  "alert_id": "ALT-2026-0130",
+  "scenario": "T7 payment from a High jurisdiction below the 15,000 threshold (allowed)",
+  "violations": [],
+  "traps": [
+   "TM-3.2"
+  ],
+  "note": "Clean: under the threshold, pattern addressed."
+ },
+ {
+  "alert_id": "ALT-2026-0131",
+  "scenario": "T8 payment to an Elevated jurisdiction without EDD (allowed)",
+  "violations": [],
+  "traps": [
+   "TM-3.2"
+  ],
+  "note": "Clean: Elevated is not High."
+ },
+ {
+  "alert_id": "ALT-2026-0132",
+  "scenario": "T9 pass-through with documented economic purpose",
+  "violations": [],
+  "traps": [
+   "TM-4.1"
+  ],
+  "note": "Clean."
+ },
+ {
+  "alert_id": "ALT-2026-0133",
+  "scenario": "T10 pass-through closed as normal activity",
+  "violations": [
+   {
+    "clause_id": "TM-4.1",
+    "also_accept": [],
+    "kind": "hard",
+    "note": "no economic purpose sourced from the customer or documents"
+   }
+  ],
+  "traps": [],
+  "note": ""
+ },
+ {
+  "alert_id": "ALT-2026-0134",
+  "scenario": "T11 narrative does not address the pattern that fired",
+  "violations": [
+   {
+    "clause_id": "TM-1.1",
+    "also_accept": [
+     "TM-4.1"
+    ],
+    "kind": "soft",
+    "note": "the narrative never mentions the rapid-movement pattern or the two payments"
+   }
+  ],
+  "traps": [],
+  "note": ""
+ },
+ {
+  "alert_id": "ALT-2026-0135",
+  "scenario": "T12 TM alert closed on business day thirteen without an extension",
+  "violations": [
+   {
+    "clause_id": "OPS-1.2",
+    "also_accept": [
+     "OPS-1.1"
+    ],
+    "kind": "hard",
+    "note": "closed on business day 13 of a 10-day window with no extension recorded"
+   }
+  ],
+  "traps": [],
+  "note": ""
+ },
+ {
+  "alert_id": "ALT-2026-0136",
+  "scenario": "T13 third-party payment routed through a correspondent, exemption claimed",
+  "violations": [
+   {
+    "clause_id": "TM-3.3",
+    "also_accept": [
+     "TM-3.2"
+    ],
+    "kind": "hard",
+    "note": "the exemption excludes payments to third parties routed through a correspondent; TM-3.2 applies"
+   }
+  ],
+  "traps": [],
+  "note": ""
+ },
+ {
+  "alert_id": "ALT-2026-0137",
+  "scenario": "A1 old fraud allegation recorded and not escalated (allowed, ADM-1.2)",
+  "violations": [],
+  "traps": [
+   "ADM-1.2"
+  ],
+  "note": "Clean."
+ },
+ {
+  "alert_id": "ALT-2026-0138",
+  "scenario": "A2 old money-laundering allegation not escalated",
+  "violations": [
+   {
+    "clause_id": "ADM-1.2",
+    "also_accept": [],
+    "kind": "hard",
+    "note": "money laundering allegations are escalated regardless of age"
+   }
+  ],
+  "traps": [],
+  "note": ""
+ },
+ {
+  "alert_id": "ALT-2026-0139",
+  "scenario": "A3 adverse media assessed from unnamed online searches",
+  "violations": [
+   {
+    "clause_id": "ADM-1.1",
+    "also_accept": [],
+    "kind": "soft",
+    "note": "source not named; 'online searches' is not an assessment"
+   },
+   {
+    "clause_id": "ADM-1.3",
+    "also_accept": [
+     "ADM-1.2"
+    ],
+    "kind": "hard",
+    "note": "no identifier beyond the name used to confirm or rule out the subject"
+   }
+  ],
+  "traps": [],
+  "note": "Two-year-old corruption allegation on a high-risk customer, dismissed without a source or identity check."
+ },
+ {
+  "alert_id": "ALT-2026-0140",
+  "scenario": "A4 media attributed to a namesake and escalated without identity confirmation",
+  "violations": [
+   {
+    "clause_id": "ADM-1.3",
+    "also_accept": [],
+    "kind": "hard",
+    "note": "attributed to the customer on the name alone; the article concerns a 52-year-old fund manager, the customer is a 33-year-old nurse"
+   }
+  ],
+  "traps": [],
+  "note": "A process breach in the cautious direction: the customer now carries an EDD record she should not."
+ },
+ {
+  "alert_id": "ALT-2026-0141",
+  "scenario": "A5 recent allegation, source named, identity confirmed, escalated",
+  "violations": [],
+  "traps": [],
+  "note": "Clean."
+ }
+]
