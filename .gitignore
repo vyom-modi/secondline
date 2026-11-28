@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/
+.env
+models_cache/
+
+# working notes and results stay local; README.md and the policy manual are the only markdown in the repo
+docs/
+.claude/
+CLAUDE.md
+JOURNAL.md
+SPEC.md
+evals/README.md
+evals/scoreboard*.md
+evals/runs/
+# demo database and index snapshots are deployment artifacts (made by demo/make_seed.py, shipped to the VM by rsync)
+demo/seed/

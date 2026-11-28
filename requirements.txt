@@ -1,0 +1,17 @@
+anthropic>=2.10
+openai>=2
+langgraph>=1.2
+langgraph-checkpoint-sqlite>=3.1
+fastapi>=0.164
+uvicorn[standard]>=0.54
+jinja2
+python-multipart
+pydantic>=2.14
+qdrant-client>=1.20
+fastembed>=0.9
+mcp>=2.3
+rapidfuzz
+httpx
+opentelemetry-sdk
+opentelemetry-exporter-otlp-proto-http
+pytest
