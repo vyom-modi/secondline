@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "secondline": {
+      "command": ".venv/bin/python",
+      "args": ["-m", "secondline.mcp_server"],
+      "env": { "SECONDLINE_EMBEDDER": "fastembed" }
+    }
+  }
+}
