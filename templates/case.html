@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% set nav = 'home' %}
+{% set policy_version = policy.version %}
+{% block title %}{{ rec.alert.id }} · Second Line{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/">Runs</a> / <a href="/runs/{{ run.id }}">{{ run.id }}</a> / {{ rec.alert.id }}</p>
+<div class="case">
+  <div class="case-record">{% include "_record.html" %}</div>
+  <div class="case-verdict">
+    {% if not review %}
+      <h2>Second line</h2><p class="empty">Not reviewed yet.</p>
+    {% elif review.error %}
+      <h2>Second line</h2><p class="alert-line">The review failed: {{ review.error }}</p>
+    {% else %}{% set v = review.verdict %}
+      <h2>Second line {% if v.agrees_with_disposition %}<span class="agree">agrees</span>{% else %}<span class="disagree">disagrees</span>{% endif %}</h2>
+      <p class="summary">{{ v.summary }}</p>
+      <p class="muted">Confidence {{ v.confidence }}{% if v.recommended_disposition %}. Recommended disposition: {{ DISPO_LABEL.get(v.recommended_disposition, v.recommended_disposition) }}{% endif %}.</p>
+
+      {% for c in v.challenges %}{% set clause = policy.by_id.get(c.clause_id) %}
+      <article class="challenge {{ c.status }}">
+        <header>
+          <span class="id">{{ c.id }}</span>
+          <a class="id" href="/policy#{{ c.clause_id }}">{{ c.clause_id }}</a>
+          <span class="clause-title">{{ c.clause_title or (clause.title if clause else 'unknown clause') }}</span>
+          <span class="sev sev-{{ c.severity }}">{{ c.severity }}</span>
+          {% if c.status == 'unbound' %}<span class="bind-flag">unbound</span>{% endif %}
+          {% if c.qa_decision %}<span class="qa qa-{{ c.qa_decision }}">{{ c.qa_decision }}</span>{% endif %}
+        </header>
+        {% if clause %}
+        <p class="clause-text">{{ mark_quote(clause.text, c.clause_quote) }}</p>
+        {% if 'mark' not in (mark_quote(clause.text, c.clause_quote)|string) %}<blockquote class="quote">{{ c.clause_quote }}</blockquote>{% endif %}
+        {% else %}
+        <blockquote class="quote">{{ c.clause_quote }}</blockquote>
+        {% endif %}
+        <p class="finding">{{ c.finding }}</p>
+        {% if c.evidence %}<p class="muted small">Evidence: {{ c.evidence|join(', ') }}</p>{% endif %}
+        {% if c.bind_note %}<p class="bind-note">{{ c.bind_note }}</p>{% endif %}
+        {% if c.qa_reason %}<p class="qa-reason">QA Lead: {{ c.qa_reason }}</p>{% endif %}
+      </article>
+      {% endfor %}
+      {% if not v.challenges %}<p class="empty">No challenge raised. The disposition followed every clause the reviewer read.</p>{% endif %}
+
+      {% if v.observations %}
+      <h3>Observations</h3>
+      <ul class="obs">{% for o in v.observations %}<li>{{ o }}</li>{% endfor %}</ul>
+      {% endif %}
+
+      <h3>How the reviewer got there</h3>
+      <ol class="trace">
+        {% for t in review.trace %}
+        <li>
+          <details>
+            <summary><span class="tool">{{ t.name }}</span> <code>{{ tojson_compact(t.args) }}</code> <span class="muted">{{ t.ms|ms }}{% if not t.ok %}, error{% endif %}</span></summary>
+            <pre>{{ t.result_preview }}</pre>
+          </details>
+        </li>
+        {% endfor %}
+      </ol>
+      <p class="cost-line">{{ review.provider }} · {{ review.model }} · {{ review.rounds }} turns · {{ review.input_tokens|num }} in / {{ review.output_tokens|num }} out · {{ review.cost_usd|cost }} · {{ review.latency_ms|ms }} · tools {{ review.tool_protocol }}{% if review.forced_submit %} · forced submit{% endif %}{% if review.oracle %} · oracle clauses given{% endif %}</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

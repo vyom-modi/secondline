@@ -1,0 +1,137 @@
+{% set live = run.status in ('sampling', 'reviewing', 'aggregating') %}
+{% set s = run_summary(run) %}
+{% set idx = stage_index(run.status) %}
+<div id="run-body" {% if live %}hx-get="/runs/{{ run.id }}/fragment" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+<header class="run-head">
+  <p class="crumb"><a href="/">Runs</a> / {{ run.id }}</p>
+  <h1>QA run of {{ run.created_at|date }}</h1>
+  <p class="sub">{{ run.sample|length }} alerts sampled{% if run.mode == 'policy' %} under QA-1.1{% elif run.mode == 'all' %}, the whole casebook{% else %}, named by hand{% endif %}. Reviewer: {{ run.model }}{% if run.provider != 'mock' %} via {{ run.provider }}{% endif %}.</p>
+</header>
+
+<ol class="stepper" aria-label="Stages">
+  {% for key, label, why in STAGES %}{% set i = loop.index0 %}
+  <li class="{% if run.status == 'error' %}{% if i < idx %}done{% endif %}{% elif i < idx %}done{% elif i == idx %}current{% endif %}">
+    <span class="step-label">{{ label }}</span>
+    {% if i == idx and run.status != 'error' %}<span class="step-why">{{ why }}</span>{% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% if run.status == 'error' %}<p class="alert-line">The run stopped: {{ run.error }}</p>{% endif %}
+{% if run.status == 'signed' %}
+<p class="seal">Signed by {{ run.qa_lead }} on {{ run.signed_at|dt }}. {{ s.bound }} challenges decided; the report below is final.</p>
+{% endif %}
+
+{% if live %}
+<section class="live">
+  <p class="progress">Reviewed {{ s.reviewed }} of {{ s.sample }}{% if run.status == 'sampling' %}, sampling{% elif run.status == 'aggregating' %}, aggregating{% endif %}.</p>
+  <ol class="log" reversed>
+    {% for e in run.events|reverse %}<li><time>{{ e.at.strftime('%H:%M:%S') }}</time> {{ e.message }}</li>{% endfor %}
+  </ol>
+</section>
+{% endif %}
+
+{% if run.reviews %}
+<section>
+  <h2 class="rule-head">Results</h2>
+  <div class="table-wrap">
+  <table class="ledger results">
+    <thead><tr><th>Alert</th><th>Kind</th><th>Analyst</th><th>First line</th><th>Second line</th><th>Challenges</th><th>Severity</th><th class="n">Tokens</th><th class="n">Time</th></tr></thead>
+    <tbody>
+    {% for entry in run.sample %}{% set r = run.reviews.get(entry.alert_id) %}{% set a = data.alerts.get(entry.alert_id) %}
+      <tr>
+        <td><a href="/runs/{{ run.id }}/cases/{{ entry.alert_id }}" class="id">{{ entry.alert_id }}</a></td>
+        <td>{{ KIND_LABEL.get(a.kind, a.kind) if a else '' }}</td>
+        <td>{{ data.analysts[a.analyst_id].name if a else '' }}</td>
+        <td>{{ DISPO_LABEL.get(a.disposition, a.disposition) if a else '' }}</td>
+        <td>{% if not r %}<span class="muted">pending</span>{% elif r.error %}<span class="muted">error: {{ r.error }}</span>{% elif r.verdict.agrees_with_disposition %}<span class="agree">agrees</span>{% else %}<span class="disagree">disagrees</span>{% if r.verdict.recommended_disposition %} <span class="muted">→ {{ DISPO_LABEL.get(r.verdict.recommended_disposition, r.verdict.recommended_disposition) }}</span>{% endif %}{% endif %}</td>
+        <td class="chips">{% if r and r.verdict %}{% for c in r.verdict.challenges %}<span class="chip {{ c.status }}{% if c.qa_decision %} {{ c.qa_decision }}{% endif %}" title="{{ c.clause_title or '' }}{% if c.bind_note %} · {{ c.bind_note }}{% endif %}{% if c.qa_decision %} · {{ c.qa_decision }}{% endif %}">{{ c.clause_id }}</span>{% endfor %}{% if not r.verdict.challenges %}<span class="muted">none</span>{% endif %}{% endif %}</td>
+        <td>{% set sev = top_severity(r) %}{% if sev %}<span class="sev sev-{{ sev }}">{{ sev }}</span>{% endif %}</td>
+        <td class="n">{% if r %}{{ (r.input_tokens + r.output_tokens)|num }}{% endif %}</td>
+        <td class="n">{% if r %}{{ r.latency_ms|ms }}{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+
+{% if run.aggregate %}{% set ag = run.aggregate %}
+<section class="aggregate">
+  <h2 class="rule-head">What the sample exercised</h2>
+  <div class="coverage">
+    {% for c in policy.clauses %}{% set n = ag.clause_citations.get(c.id, 0) %}
+      <a href="/policy#{{ c.id }}" class="cell {% if n %}cited{% else %}hollow{% endif %}" title="{{ c.title }}">{{ c.id }}{% if n %}<b>{{ n }}</b>{% endif %}</a>
+    {% endfor %}
+  </div>
+  <p class="muted">{{ ag.uncited_clauses|length }} of {{ policy.clauses|length }} clauses were never exercised by this sample. A clause nobody cites is either sound practice or a blind spot; the next sample should tell.</p>
+
+  <div class="two-col">
+    <div>
+      <h3>By analyst</h3>
+      <div class="table-wrap">
+      <table class="ledger compact">
+        <thead><tr><th>Analyst</th><th class="n">Reviewed</th><th class="n">Challenged</th><th class="n">Rate</th></tr></thead>
+        <tbody>{% for aid, row in ag.by_analyst.items() %}<tr><td>{{ data.analysts[aid].name if aid in data.analysts else aid }} <span class="muted id">{{ aid }}</span></td><td class="n">{{ row.reviewed }}</td><td class="n">{{ row.challenged }}</td><td class="n">{{ '%.0f'|format(row.rate * 100) }}%</td></tr>{% endfor %}</tbody>
+      </table>
+      </div>
+      <p class="muted small">Rates per analyst direct training. Under QA-1.4 they are never used alone for performance decisions.</p>
+    </div>
+    <div>
+      <h3>Totals</h3>
+      <dl class="facts">
+        <div><dt>Reviewed</dt><dd>{{ ag.reviewed }}, {{ ag.disagreed }} disagreed</dd></div>
+        <div><dt>Challenges</dt><dd>{{ ag.challenges_bound }} bound{% if ag.challenges_unbound %}, {{ ag.challenges_unbound }} unbound{% endif %}{% if ag.severity_counts %} ({% for k, v in ag.severity_counts.items() %}{{ v }} {{ k }}{% if not loop.last %}, {% endif %}{% endfor %}){% endif %}</dd></div>
+        <div><dt>Tokens</dt><dd>{{ ag.input_tokens|num }} in, {{ ag.output_tokens|num }} out, {{ ag.cost_usd|cost }}</dd></div>
+        <div><dt>Time</dt><dd>{{ ag.latency_ms_total|ms }} of model time, {{ ag.tool_calls }} tool calls</dd></div>
+        {% if ag.forced_submits or ag.errors %}<div><dt>Exceptions</dt><dd>{{ ag.forced_submits }} forced submits, {{ ag.errors }} errors</dd></div>{% endif %}
+      </dl>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if run.status == 'awaiting_qa' %}
+<section class="gate">
+  <h2 class="rule-head">QA sign-off</h2>
+  <p>Decide each challenge. Upheld challenges go back to the first line; dismissed ones are recorded with the reason, as QA-1.3 requires.</p>
+  <form method="post" action="/runs/{{ run.id }}/qa">
+    {% for entry in run.sample %}{% set r = run.reviews.get(entry.alert_id) %}
+      {% if r and r.verdict %}{% set bound = r.verdict.challenges|selectattr('status', 'equalto', 'bound')|list %}
+      {% if bound %}
+      <fieldset class="gate-alert">
+        <legend><a href="/runs/{{ run.id }}/cases/{{ entry.alert_id }}" class="id">{{ entry.alert_id }}</a> <span class="muted">{{ r.verdict.summary }}</span></legend>
+        {% for c in bound %}
+        <div class="gate-item">
+          <div class="gate-text">
+            <p class="clause-ref"><span class="id">{{ c.clause_id }}</span> {{ c.clause_title }} <span class="sev sev-{{ c.severity }}">{{ c.severity }}</span></p>
+            <blockquote class="quote">{{ c.clause_quote }}</blockquote>
+            <p>{{ c.finding }}</p>
+          </div>
+          <div class="gate-controls">
+            <label><input type="radio" name="decision[{{ entry.alert_id }}][{{ c.id }}]" value="upheld" checked> Uphold</label>
+            <label><input type="radio" name="decision[{{ entry.alert_id }}][{{ c.id }}]" value="amended"> Amend</label>
+            <label><input type="radio" name="decision[{{ entry.alert_id }}][{{ c.id }}]" value="dismissed"> Dismiss</label>
+            <input class="text" type="text" name="reason[{{ entry.alert_id }}][{{ c.id }}]" placeholder="Reason (required when dismissing)">
+            <textarea class="text amend" name="amended[{{ entry.alert_id }}][{{ c.id }}]" placeholder="Amended finding" rows="2"></textarea>
+          </div>
+        </div>
+        {% endfor %}
+      </fieldset>
+      {% endif %}{% endif %}
+    {% endfor %}
+    <div class="sign">
+      <label>QA Lead <input class="text" type="text" name="qa_lead" placeholder="Your name" required></label>
+      <button type="submit">Sign the run</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+
+{% if run.status == 'signed' and run.report_md %}
+<section class="report">
+  <h2 class="rule-head">Report <a class="muted small" href="/api/runs/{{ run.id }}/report.md">markdown</a></h2>
+  <div class="prose">{{ run.report_md|mdlite }}</div>
+</section>
+{% endif %}
+</div>

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% set nav = 'cases' %}
+{% set policy_version = policy.version %}
+{% block title %}{{ rec.alert.id }} · Casebook · Second Line{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/cases">Casebook</a> / {{ rec.alert.id }}</p>
+<div class="case single">
+  <div class="case-record">{% include "_record.html" %}</div>
+</div>
+{% endblock %}

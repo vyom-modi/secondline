@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% set nav = 'home' %}
+{% set policy_version = policy.version %}
+{% block content %}
+<section class="lede">
+  <div class="lede-text">
+    <h1>The regulator samples your decisions. Sample them first.</h1>
+    <p>The first line closes alerts. The second line samples those closures and re-performs each decision against the bank's written policy. Second Line does the re-performance: it reads the record, finds the clauses that govern it, and challenges a disposition only where it can quote the words it breaks. Every challenge is checked against the policy text before it counts, and nothing leaves until a QA Lead signs.</p>
+    <dl class="facts">
+      <div><dt>Policy</dt><dd>Financial Crime Compliance Operating Policy, version {{ policy.version }}, {{ policy.clauses|length }} clauses</dd></div>
+      <div><dt>Reviewer</dt><dd>{% if settings.llm_provider == 'mock' %}rules baseline (no model){% else %}{{ settings.llm_provider }} · {{ settings.model }}{% endif %}</dd></div>
+      <div><dt>Policy index</dt><dd>{{ embedder }}, hybrid search in Qdrant</dd></div>
+      <div><dt>Tools</dt><dd>{{ 'through the MCP server' if settings.tools_via == 'mcp' else 'in process (also served over MCP)' }}</dd></div>
+    </dl>
+  </div>
+  <form class="start" method="post" action="/runs">
+    <h2>Start a QA run</h2>
+    <label class="choice"><input type="radio" name="mode" value="policy" checked>
+      <span><strong>Policy sample</strong> under QA-1.1: {{ preview_count }} of {{ total_alerts }} closed alerts. Every strong match, high-risk or PEP closure, plus ten percent of the rest, stratified by analyst.</span></label>
+    <label class="choice"><input type="radio" name="mode" value="all">
+      <span><strong>Every closed alert</strong>, all {{ total_alerts }}. Slow on a free model tier.</span></label>
+    <label class="choice"><input type="radio" name="mode" value="pick">
+      <span><strong>Named alerts</strong><br><input class="text" type="text" name="picks" placeholder="ALT-2026-0108, ALT-2026-0114" aria-label="Alert ids, comma separated"></span></label>
+    <button type="submit">Start the run</button>
+    <p class="hint">Reviews run in the background. The run page updates itself.</p>
+  </form>
+</section>
+
+<section>
+  <h2 class="rule-head">Runs</h2>
+  {% if runs %}
+  <div class="table-wrap">
+  <table class="ledger">
+    <thead><tr><th>Started</th><th>Status</th><th>Reviewer</th><th class="n">Sample</th><th class="n">Reviewed</th><th class="n">Challenges</th><th class="n">Disagreed</th><th class="n">Cost</th><th></th></tr></thead>
+    <tbody>
+    {% for r in runs %}{% set s = run_summary(r) %}
+      <tr>
+        <td>{{ r.created_at|dt }}</td>
+        <td><span class="status status-{{ r.status }}">{{ r.status.replace('_', ' ') }}</span></td>
+        <td class="muted">{{ r.model }}</td>
+        <td class="n">{{ s.sample }}</td>
+        <td class="n">{{ s.reviewed }}</td>
+        <td class="n">{{ s.bound }}{% if s.unbound %} <span class="muted">+{{ s.unbound }} unbound</span>{% endif %}</td>
+        <td class="n">{{ s.disagreed }}</td>
+        <td class="n">{{ s.cost|cost }}</td>
+        <td><a href="/runs/{{ r.id }}">Open</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="empty">No runs yet. Start one above; the rules baseline finishes in seconds, a hosted model takes a minute or two per alert.</p>
+  {% endif %}
+</section>
+
+<section class="two-col">
+  <div>
+    <h2 class="rule-head">Model calls</h2>
+    {% if stats %}
+    <div class="table-wrap">
+    <table class="ledger compact">
+      <thead><tr><th>Provider</th><th>Model</th><th class="n">Calls</th><th class="n">Tokens in</th><th class="n">Tokens out</th><th class="n">Avg</th><th class="n">Max</th></tr></thead>
+      <tbody>{% for s in stats %}<tr><td>{{ s.provider }}</td><td>{{ s.model }}</td><td class="n">{{ s.calls|num }}</td><td class="n">{{ s.input_tokens|num }}</td><td class="n">{{ s.output_tokens|num }}</td><td class="n">{{ s.avg_ms|ms }}</td><td class="n">{{ s.max_ms|ms }}</td></tr>{% endfor %}</tbody>
+    </table>
+    </div>
+    {% else %}<p class="empty">No model calls recorded yet.</p>{% endif %}
+  </div>
+  <div class="prose small">
+    <h2 class="rule-head">How a challenge is checked</h2>
+    <p>The reviewer names a clause and copies the words it relies on. The system looks those words up in that clause. If they are not there, the challenge is kept as an observation and never counts as a finding. That is QA-1.2, applied to the reviewer itself.</p>
+  </div>
+</section>
+{% endblock %}

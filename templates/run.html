@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% set nav = 'home' %}
+{% set policy_version = policy.version %}
+{% block title %}Run {{ run.id }} · Second Line{% endblock %}
+{% block content %}
+{% include "_run_body.html" %}
+{% endblock %}

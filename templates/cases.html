@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% set nav = 'cases' %}
+{% block title %}Casebook · Second Line{% endblock %}
+{% block content %}
+<header class="run-head">
+  <h1>Casebook</h1>
+  <p class="sub">{{ rows|length }} alerts the first line closed between October and November 2026. All synthetic; some closures break the policy on purpose.</p>
+</header>
+<div class="table-wrap">
+<table class="ledger">
+  <thead><tr><th>Alert</th><th>Kind</th><th>Customer</th><th>Analyst</th><th>Disposition</th><th class="n">Score</th><th class="n">Closed in</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td><a class="id" href="/cases/{{ r.alert.id }}">{{ r.alert.id }}</a></td>
+      <td>{{ r.kind_label }}</td>
+      <td>{{ r.customer.name }}{% if r.customer.risk_rating == 'High' %} <span class="muted">high risk</span>{% endif %}{% if r.customer.pep %} <span class="muted">PEP</span>{% endif %}</td>
+      <td>{{ r.analyst.name }}</td>
+      <td>{{ r.dispo_label }}</td>
+      <td class="n">{{ r.alert.match_score if r.alert.match_score is not none else '' }}</td>
+      <td class="n">{{ r.business_days }} bd</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

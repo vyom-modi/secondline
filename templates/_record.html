@@ -1,0 +1,66 @@
+{% set a = rec.alert %}
+<article class="record">
+  <h2 class="id-head">{{ a.id }}</h2>
+  <dl class="facts">
+    <div><dt>Kind</dt><dd>{{ rec.kind_label }}{% if a.rule_name %}, {{ a.rule_name }}{% endif %}</dd></div>
+    {% if a.rule_pattern %}<div><dt>Pattern</dt><dd>{{ a.rule_pattern }}</dd></div>{% endif %}
+    {% if a.match_score is not none %}<div><dt>Match score</dt><dd>{{ a.match_score }}</dd></div>{% endif %}
+    <div><dt>Analyst</dt><dd>{{ rec.analyst.name if rec.analyst else a.analyst_id }} <span class="muted id">{{ a.analyst_id }}</span>{% if rec.analyst and rec.analyst.manager_id %}, reports to {{ data.analysts[rec.analyst.manager_id].name }}{% endif %}</dd></div>
+    <div><dt>Second reviewer</dt><dd>{% if rec.reviewer %}{{ rec.reviewer.name }} <span class="muted id">{{ a.second_reviewer_id }}</span>{% if rec.reviewer.manager_id %}, reports to {{ data.analysts[rec.reviewer.manager_id].name }}{% endif %}{% else %}none named{% endif %}</dd></div>
+    <div><dt>Raised</dt><dd>{{ a.raised_at|dt }}</dd></div>
+    <div><dt>Closed</dt><dd>{{ a.closed_at|dt }}, business day {{ rec.business_days }}</dd></div>
+    <div><dt>Disposition</dt><dd>{{ rec.dispo_label }}{% if a.edd_ref %}, {{ a.edd_ref }}{% endif %}</dd></div>
+  </dl>
+
+  <h3>Closure narrative</h3>
+  <blockquote class="narrative">{{ a.narrative }}</blockquote>
+
+  {% if a.transactions %}
+  <h3>Transactions</h3>
+  <div class="table-wrap">
+  <table class="ledger compact">
+    <thead><tr><th>Date</th><th>Dir.</th><th class="n">Amount</th><th>Channel</th><th>Counterparty</th><th>Country</th><th>Correspondent</th></tr></thead>
+    <tbody>{% for t in a.transactions %}<tr><td>{{ t.date|date }}</td><td>{{ t.direction }}</td><td class="n">{{ t.amount|money }} {{ t.currency }}</td><td>{{ t.channel }}</td><td>{{ t.counterparty_name or '' }}</td><td>{{ t.counterparty_country or '' }}{% if t.counterparty_country and t.counterparty_country in policy.jurisdictions %} <span class="muted">{{ policy.jurisdictions[t.counterparty_country].rating }}</span>{% endif %}</td><td>{{ t.correspondent_code or '' }}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  {% endif %}
+
+  {% if a.media %}
+  <h3>Media</h3>
+  <div class="table-wrap">
+  <table class="ledger compact">
+    <thead><tr><th>Source</th><th>Published</th><th>Headline</th><th>Allegation</th><th>Identity confirmed</th></tr></thead>
+    <tbody>{% for m in a.media %}<tr><td>{{ m.source }}</td><td>{{ m.published|date }}</td><td>{{ m.headline }}</td><td>{{ m.allegation.replace('_', ' ') }}</td><td>{{ 'yes' if m.subject_identifier_matched else 'no' }}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  {% endif %}
+
+  <div class="pair">
+    {% set c = rec.customer %}
+    <div>
+      <h3>Customer file</h3>
+      <dl class="facts tight">
+        <div><dt>Name</dt><dd>{{ c.name }} <span class="muted id">{{ c.id }}</span></dd></div>
+        <div><dt>Born</dt><dd>{{ c.dob|date if c.dob else 'not recorded' }}{% if c.place_of_birth %}, {{ c.place_of_birth }}{% endif %}</dd></div>
+        <div><dt>Nationality</dt><dd>{{ c.nationality }}{% if c.nationality in policy.jurisdictions %} ({{ policy.jurisdictions[c.nationality].name }}){% endif %}, resident {{ c.residence }}</dd></div>
+        <div><dt>Identity document</dt><dd>{% if c.id_type %}{{ c.id_type.replace('_', ' ') }} {{ c.id_number }}{% else %}none on file{% endif %}</dd></div>
+        <div><dt>Risk rating</dt><dd>{{ c.risk_rating }}</dd></div>
+        {% if c.pep %}<div><dt>PEP</dt><dd>{{ c.pep_function }}{% if c.pep_left_office %}, left office {{ c.pep_left_office|date }}{% else %}, in office{% endif %}{% if c.pep_declassification_ref %}, de-classified {{ c.pep_declassification_ref }}{% endif %}</dd></div>{% endif %}
+        <div><dt>Occupation</dt><dd>{{ c.occupation }}{% if c.expected_monthly_turnover %}, expected turnover {{ c.expected_monthly_turnover|money }} a month{% endif %}</dd></div>
+      </dl>
+    </div>
+    {% if rec.entry %}{% set w = rec.entry %}
+    <div>
+      <h3>Watchlist entry</h3>
+      <dl class="facts tight">
+        <div><dt>Name</dt><dd>{{ w.primary_name }} <span class="muted id">{{ w.id }}</span></dd></div>
+        <div><dt>Aliases</dt><dd>{{ w.aliases|join(', ') if w.aliases else 'none' }}</dd></div>
+        <div><dt>Born</dt><dd>{{ w.dob or 'not recorded' }}{% if w.place_of_birth %}, {{ w.place_of_birth }}{% endif %}</dd></div>
+        <div><dt>Nationality</dt><dd>{{ w.nationality or 'not recorded' }}</dd></div>
+        <div><dt>Identifiers</dt><dd>{{ w.identifiers|join(', ') if w.identifiers else 'none' }}</dd></div>
+        <div><dt>Listing</dt><dd>{{ w.list_name }}, {{ w.programme }}</dd></div>
+      </dl>
+    </div>
+    {% endif %}
+  </div>
+</article>

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% set nav = 'policy' %}
+{% set policy_version = policy.version %}
+{% block title %}Policy · Second Line{% endblock %}
+{% block content %}
+<header class="run-head">
+  <h1>Financial Crime Compliance Operating Policy</h1>
+  <p class="sub">Version {{ policy.version }}, {{ policy.clauses|length }} clauses. The number beside a clause is how often bound challenges have cited it across all runs.</p>
+  <form class="search" method="get" action="/policy">
+    <input class="text" type="search" name="q" value="{{ q }}" placeholder="Ask the policy: correspondent exemption, former PEP, year of birth only" aria-label="Search the policy">
+    <button type="submit">Search</button>
+  </form>
+  {% if q %}
+  <ol class="hits">
+    {% for h in hits %}<li><a class="id" href="#{{ h.clause_id }}">{{ h.clause_id }}</a> {{ h.title }} <span class="muted">{{ h.section }}</span></li>{% endfor %}
+    {% if not hits %}<li class="muted">Nothing matched.</li>{% endif %}
+  </ol>
+  {% endif %}
+</header>
+<div class="manual">
+{% for s in policy.sections() %}
+  <section class="manual-section">
+    <h2>{{ s.section }}</h2>
+    {% for cid in s.clause_ids %}{% set c = policy.by_id[cid] %}
+    <article class="clause" id="{{ c.id }}">
+      <header><a class="id" href="#{{ c.id }}">{{ c.id }}</a> <span class="clause-title">{{ c.title }}</span>{% if counts.get(c.id) %}<span class="cite-count" title="cited in bound challenges">{{ counts[c.id] }}</span>{% endif %}</header>
+      <div class="clause-body prose">{{ c.text|mdlite }}</div>
+    </article>
+    {% endfor %}
+  </section>
+{% endfor %}
+</div>
+{% endblock %}
