@@ -1,0 +1,26 @@
+# `docker compose up --build` -> http://localhost:8790 with a real Qdrant server next to the app.
+# Provider settings come from .env (gitignored); without it the app runs the rules reviewer (mock).
+services:
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant-data:/qdrant/storage
+  secondline:
+    build: .
+    ports:
+      - "8790:8790"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      QDRANT_URL: http://qdrant:6333
+    volumes:
+      - secondline-data:/data
+    depends_on:
+      - qdrant
+
+volumes:
+  qdrant-data:
+  secondline-data:

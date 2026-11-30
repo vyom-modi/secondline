@@ -1,0 +1,22 @@
+# Render Blueprint: one free Docker web service for the demo. In the Render dashboard: New + > Blueprint > this repo.
+# Steps and caveats in docs/deploy-render.md. The free instance has no disk: every boot starts from demo/seed/.
+services:
+  - type: web
+    name: secondline
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/runs # cheap; /api/health loads the embedding models, too slow for a 0.1 CPU health probe
+    autoDeployTrigger: commit
+    envVars:
+      - key: LLM_PROVIDER
+        value: openai_compat
+      - key: OPENAI_BASE_URL
+        value: https://openrouter.ai/api/v1
+      - key: SECONDLINE_MODEL
+        value: nvidia/nemotron-3-ultra-550b-a55b:free
+      - key: SECONDLINE_CONCURRENCY
+        value: "1"
+      - key: OPENAI_API_KEY
+        sync: false # Render asks for it in the dashboard when the Blueprint is applied; it never enters the repo
