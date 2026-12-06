@@ -9,6 +9,7 @@ told so and asked to submit; if it still does not, the review is recorded as an 
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 from dataclasses import dataclass, field
@@ -27,6 +28,11 @@ _PRICES = {  # USD per million tokens, Anthropic first-party; free tiers are 0 v
     "claude-opus-5": (5.0, 25.0), "claude-sonnet-5": (2.0, 10.0),
 }
 
+
+
+def _timeout() -> float:
+    """Seconds to wait for one model call. 600 by default; a slow self-hosted model needs more (SECONDLINE_LLM_TIMEOUT)."""
+    return float(os.environ.get("SECONDLINE_LLM_TIMEOUT", "600"))
 
 def price_for(model: str) -> tuple[float, float]:
     return _PRICES.get(model, (settings.price_in_per_mtok, settings.price_out_per_mtok))
@@ -159,14 +165,14 @@ def _openai_client():
     if not settings.openai_base_url:
         raise RuntimeError("OPENAI_BASE_URL is not set")
     if settings.openai_api_key:
-        return OpenAI(base_url=settings.openai_base_url, api_key=settings.openai_api_key, timeout=600.0, max_retries=1)
+        return OpenAI(base_url=settings.openai_base_url, api_key=settings.openai_api_key, timeout=_timeout(), max_retries=1)
     import httpx
 
     def _strip_auth(request: httpx.Request) -> None:  # anonymous tiers reject any Authorization header
         request.headers.pop("authorization", None)
 
     return OpenAI(base_url=settings.openai_base_url, api_key="anonymous", max_retries=1,
-                  http_client=httpx.Client(event_hooks={"request": [_strip_auth]}, timeout=httpx.Timeout(600.0, connect=20.0)))
+                  http_client=httpx.Client(event_hooks={"request": [_strip_auth]}, timeout=httpx.Timeout(_timeout(), connect=20.0)))
 
 
 def run_openai_compat(system: str, user: str, on_tool: OnTool, on_usage: OnUsage, max_calls: int, model: str | None = None,

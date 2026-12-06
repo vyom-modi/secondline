@@ -48,7 +48,9 @@ A real model: copy `.env.example` to `.env` and set `LLM_PROVIDER=anthropic` wit
 (`claude-opus-5-5`, native tool use), or `LLM_PROVIDER=openai_compat` with `OPENAI_BASE_URL`, `OPENAI_API_KEY` and
 `SECONDLINE_MODEL` for any OpenAI-compatible endpoint (native tools first, prompt-protocol fallback when the endpoint
 rejects the `tools` parameter). Built on free tiers: OpenRouter (Nemotron 3 Ultra, 50 requests a day, about 6 per
-review) and OVHcloud anonymous endpoints (gpt-oss-120b).
+review) and OVHcloud anonymous endpoints (gpt-oss-120b). A local llama.cpp server works through the same setting
+(`OPENAI_BASE_URL=http://127.0.0.1:8080/v1`); set `SECONDLINE_LLM_TIMEOUT` above the default 600 seconds for a slow
+CPU-only model.
 
 Embeddings download once (about 130 MB) into `models_cache/`; `SECONDLINE_EMBEDDER=hash` runs with no download.
 Qdrant is embedded on disk under `data/` unless `QDRANT_URL` points at a server; `docker compose up --build` runs
@@ -59,7 +61,8 @@ the app next to a real Qdrant. Tests: `.venv/bin/pytest -q` (53, offline).
 The `Dockerfile` builds one image with the embedding models baked in; the port follows `PORT`. `demo/make_seed.py`
 snapshots the local demo state (runs database, LangGraph checkpoint, policy index) into `demo/seed/` (not in git), and
 an empty data directory is seeded from it on first boot, so a host without a persistent disk still shows the run at the
-QA gate. The live site runs this image on a 1 GB VM behind Caddy; `render.yaml` is a prepared alternative.
+QA gate. The live site runs this image on a 12 GB Arm VM behind Caddy, next to a Qdrant server and the self-hosted model;
+`render.yaml` is a prepared alternative.
 
 ## Evals
 
@@ -79,6 +82,11 @@ that fail the verbatim check are unbound and never count. Results so far:
 |---|---|---|---|---|---|---|
 | rules baseline | 41 | 0.76 (0.96 / 0.30) | 1 | 10 / 10 | 0 | 2.8, instant |
 | Nemotron 3 Ultra (free) | 6 | 0.80 (1.00 / 0.67) | 2, both DOC-1.1 on narratives that are in fact deficient | 2 / 2 | 0 | 8.3, 58 s |
+| Qwen3-4B, self-hosted (Q4_0, llama.cpp on two Arm CPU cores) | 6 | 0.60 (1.00 / 0.33) | 3: one on each clean alert, and SAN-4.1 cited while the finding says it does not apply | 1 / 2 | 0 | 7.2, 16 min |
+
+The 4B model finds the hard breaches (both through an accepted neighbouring clause), misses the soft ones, disagrees
+with every closure including the two clean ones, and never called `submit_review`: all six verdicts came back as text
+and were parsed. Same six alerts as the Nemotron row; 97 minutes wall, no errors, no cost.
 
 Retrieval (34 planted violations, bge-small + BM25): a short query built from the alert's structured fields beats the
 raw narrative in every mode (R@5 0.77 vs 0.65 dense); hybrid helps most on narrative queries. The BM25 tokenizer
